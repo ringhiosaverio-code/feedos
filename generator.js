@@ -204,12 +204,13 @@ export function generateDemo({ today = iso(new Date()), seed = 16 } = {}) {
 
   const runs = [], lots = [];
   let runId = 0;
-  const alloc = (ingId, kg, date) => {
+  const alloc = (ingId, kg, date, sensitive) => {
     const out = [];
     let need = kg;
     const q = queue[ingId];
     while (need > 1e-6) {
-      let lot = q.find(l => l.remaining > 1e-6 && l.date <= date);
+      const free = l => l.remaining > 1e-6 && l.date <= date;
+      let lot = (sensitive && q.find(l => free(l) && (l.analyses.AFB1 ?? 0) < 10)) || q.find(free); // specie sensibili: prima i lotti sotto 10 µg/kg
       if (!lot) lot = makeIngLot(ingId, addDays(date, -1), Math.max(25, need / 1000 * 1.5), weeks.indexOf(mondayOf(date)) >= 0 ? weeks.indexOf(mondayOf(date)) : 51, { note: 'Consegna urgente' });
       const take = Math.min(need, lot.remaining * 1000);
       lot.remaining = round(lot.remaining - take / 1000, 4);
@@ -274,7 +275,7 @@ export function generateDemo({ today = iso(new Date()), seed = 16 } = {}) {
         const yy = date.slice(2, 4), doy = String(dayOfYear(date)).padStart(3, '0');
         const lotCode = `L${yy}${doy}-${line.code}-${String(runId % 100).padStart(2, '0')}`;
         const comp = [];
-        for (const l of ver.lines) comp.push(...alloc(l.ing, tons * l.kg, date).map(x => ({ ...x, ing: l.ing })));
+        for (const l of ver.lines) comp.push(...alloc(l.ing, tons * l.kg, date, SPECIES[f.species]?.afb1 === 'giovani_lattifere').map(x => ({ ...x, ing: l.ing })));
         const run = { id: 'r-' + runId, date, lineId: line.id, productId: p.id, formulaId: f.id, formulaVersion: ver.version, tonnes: tons, hours, kwh, gplKg: gpl, waste, lotId: 'lt-' + runId, shift: R.pick(['1°', '2°']) };
         runs.push(run);
         const prof = profile(ver.lines, ingById);

@@ -253,13 +253,15 @@ Rapporto redatto secondo lo standard volontario VSME (EFRAG), modulo Basic, su b
 - Rifiuti prodotti: ${v('E10')}; avviati a recupero: ${v('E11')}.
 
 ## B8 · Forza lavoro
-- Addetti: ${v('S1')}. Tasso di turnover: ${v('S2', 1)}.
+- Addetti: ${v('S1')}. Tasso di turnover: ${v('S6', 1)}.
 
 ## B9 · Salute e sicurezza
-- Infortuni registrabili: ${v('S3', 2)}. Ore di formazione per addetto: ${v('S4')}.
+- Indice di frequenza degli infortuni: ${v('S2', 2)}. Indice di gravità: ${v('S3', 2)}.
+- Numero di infortuni registrabili e decessi: [da completare].
 
 ## B10 · Retribuzione, contrattazione e formazione
-- Copertura della contrattazione collettiva: ${v('G2')}.
+- Ore di formazione per addetto: ${v('S4')}. Divario retributivo di genere: ${v('S5', 1)}.
+- Copertura della contrattazione collettiva: [da completare].
 
 ## B11 · Condotta d’impresa
 - Condanne o sanzioni per corruzione: ${v('G4')}. Certificazioni: ${v('G5')}.

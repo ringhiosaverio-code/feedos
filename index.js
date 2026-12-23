@@ -13,7 +13,8 @@ export function demoData(today = iso(new Date())) {
 export function starterData(keep = {}) {
   const d = emptyData();
   d.settings = { ...d.settings, dataset: 'proprio', theme: keep.theme || 'auto', size: keep.size || 'normale', role: keep.role || 'direzione' };
-  d.ingredients = INGREDIENTS.map(i => ({ ...i, stock: 0, supplier: '', nutr: { ...i.nutr }, contam: { ...i.contam } }));
+  d.ingredients = INGREDIENTS.map(({ additives, ...i }) => ({ ...i, stock: 0, supplier: '', nutr: { ...i.nutr }, contam: { ...i.contam } }));
+  // gli additivi dimostrativi non passano a un'azienda reale: il cartellino li segnala come da completare
   d.specs = SPECS.map(s => ({ ...s, constraints: s.constraints.map(c => ({ ...c })) }));
   d.lines = [
     { id: 'L1', code: 'P1', name: 'Linea pellet', kind: 'pellet', capacityTph: 10, hoursWeek: 40, kwhPerT: 22, gplKgPerT: 2.5, color: 1 },

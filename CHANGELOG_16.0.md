@@ -63,3 +63,14 @@ FeedOS 15 aveva un motore di formulazione solido, un registro ESG rigoroso e un 
 
 - I dati di FeedOS 15 si importano da *Dati › Importa › Da FeedOS 15* (materie prime, specifica, formula in bozza, indicatori ESG). Prodotti, preventivi e registrazioni vengono elencati ma non convertiti.
 - Il portale server di FeedOS 15 non è incluso: la **sincronizzazione multiutente con accesso autenticato** è il primo passo della versione 16.1, insieme a lettura automatica dei contatori (autoconsumo fotovoltaico), integrazione con le analisi NIR e stampa dei cartellini.
+
+# FeedOS 16.0 · correzioni
+
+- **Aflatossina B1 in produzione**: il controllo usa i lotti davvero prelevati. Se il FIFO supera il limite della specie si usano prima i lotti con meno AFB1 (con nota nel lotto); se non basta, la registrazione è bloccata.
+- **Analisi mancanti**: per cereali, co-prodotti e proteici senza alcun dato di AFB1 si assume il limite di legge della materia prima (20 µg/kg), non più zero.
+- **Variazione massima e scorte** non allargano più i limiti della specifica: se sono in contraddizione l'app lo dice.
+- **Scorte** aggiornate con quattro decimali: i microingredienti restano allineati ai lotti.
+- **Importazione CSV**: «1.250» vale 1250.
+- **Bozza VSME**: turnover, infortuni e formazione collegati agli indicatori giusti; i dati non disponibili sono «da completare».
+- **Cartellino**: gli additivi vengono dalla scheda della premiscela; se manca, il cartellino li segnala da completare.
+- **Build**: senza il profilo riservato della tesi si crea solo la versione pubblica.

@@ -32,6 +32,17 @@ export const AFB1_LIMITS = {
   altri: 10,              // altri mangimi complementari e completi
 };
 
+/* Categorie in cui l'aflatossina B1 è un rischio concreto: qui un'analisi mancante non vale zero.
+ * Senza alcun dato si assume il caso peggiore ammesso, cioè il limite di legge della materia prima. */
+const AFB1_RISK = new Set(['cereale', 'coprodotto', 'proteico']);
+const known = v => v != null && v !== '' && Number.isFinite(+v);
+/** AFB1 da usare nei calcoli (µg/kg): analisi del lotto, altrimenti valore della materia prima, altrimenti caso peggiore. */
+export function afb1Level(ing, lot) {
+  if (known(lot?.analyses?.AFB1)) return { value: +lot.analyses.AFB1, basis: 'lotto' };
+  if (known(ing?.contam?.AFB1)) return { value: +ing.contam.AFB1, basis: 'materia prima' };
+  return AFB1_RISK.has(ing?.category) ? { value: AFB1_LIMITS.materia_prima, basis: 'ignoto' } : { value: 0, basis: 'non a rischio' };
+}
+
 /* Specie e categoria di etichettatura (Reg. CE 767/2009, all. VI capo II). */
 export const SPECIES = {
   'bovini-latte': { name: 'Bovine da latte', labelGroup: 'ruminanti', afb1: 'giovani_lattifere', energy: 'UFL' },

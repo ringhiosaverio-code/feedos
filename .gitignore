@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# dati riservati della tesi: mai nel repository
+thesis.js
+*RISERVATA*

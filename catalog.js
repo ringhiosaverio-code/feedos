@@ -15,6 +15,11 @@ const AFB1 = { mais: 3.0, sorgo: 2.0, ddgs: 4.0, glutine: 3.5, frumento: 0.5, or
 
 const SHORT = { mais: 'Mais', orzo: 'Orzo', frumento: 'Frumento', sorgo: 'Sorgo', crusca: 'Crusca', farinaccio: 'Farinaccio', soia44: 'Soia 44', soia48: 'Soia 48', soiadf: 'Soia 44 DF', girasole: 'Girasole', colza: 'Colza', favino: 'Favino', pisello: 'Pisello', soiaint: 'Soia integrale', ddgs: 'DDGS', glutine: 'Corn gluten', polpe: 'Polpe', medica: 'Medica', melasso: 'Melasso', olio: 'Olio di soia', carbonato: 'Carbonato', fosfato: 'Fosfato', sale: 'Sale', bicarbonato: 'Bicarbonato', ossmg: 'Ossido di Mg', lisina: 'Lisina', metionina: 'Metionina', treonina: 'Treonina', premix: 'Premiscela' };
 
+const DEMO_ADDITIVES = [ // tenori dimostrativi della premiscela (per kg di premiscela)
+  ['Vitamina A (3a672a)', 2000000, 'UI'], ['Vitamina D3 (3a671)', 400000, 'UI'], ['Vitamina E (3a700)', 6000, 'mg'],
+  ['Rame (3b405, solfato rameico pentaidrato)', 3000, 'mg'], ['Zinco (3b605, solfato di zinco monoidrato)', 16000, 'mg'],
+  ['Manganese (3b502, ossido manganoso)', 10000, 'mg'], ['Iodio (3b202, iodato di calcio anidro)', 200, 'mg'], ['Selenio (3b801, selenito di sodio)', 60, 'mg'],
+];
 export const INGREDIENTS = [
   I('mais', 'MP01', 'Mais granella', 'Mais', 'cereale', 86.5, N(7.4, 3.5, 2.2, 1.2, 63.5, 10.5, 1.07, 11.2, 13.2, 13.5, 0.24, 0.17, 0.35, 0.28, 0.03, 0.25, 0.01, 0.10), 226, 380, { origin: 'Italia', maxKg: 700, stock: 820, leadDays: 5, safetyDays: 10, supplier: 'Consorzio agrario (demo)' }),
   I('orzo', 'MP02', 'Orzo', 'Orzo', 'cereale', 87.0, N(10.1, 1.9, 4.6, 2.2, 52.0, 18.5, 1.00, 9.6, 11.0, 12.4, 0.37, 0.17, 0.40, 0.34, 0.07, 0.35, 0.02, 0.12), 214, 350, { origin: 'Italia', maxKg: 400, stock: 260, leadDays: 5, safetyDays: 10, supplier: 'Cooperativa cerealicola (demo)' }),
@@ -44,7 +49,7 @@ export const INGREDIENTS = [
   I('lisina', 'MP26', 'L-lisina HCl', 'L-lisina monocloridrato', 'aminoacido', 98.5, N(95.0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 78.0, 0, 0, 0, 0, 0, 0, 0), 1650, 4500, { origin: 'Extra-UE', maxKg: 8, stock: 3.2, leadDays: 14, safetyDays: 21, supplier: 'Additivi (demo)' }),
   I('metionina', 'MP27', 'DL-metionina', 'DL-metionina', 'aminoacido', 99.5, N(58.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 99.0, 99.0, 0, 0, 0, 0, 0), 3100, 3500, { origin: 'UE', maxKg: 4, stock: 1.4, leadDays: 14, safetyDays: 21, supplier: 'Additivi (demo)' }),
   I('treonina', 'MP28', 'L-treonina', 'L-treonina', 'aminoacido', 99.0, N(73.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 98.5, 0, 0, 0, 0), 1900, 5000, { origin: 'Extra-UE', maxKg: 4, stock: 1.1, leadDays: 14, safetyDays: 21, supplier: 'Additivi (demo)' }),
-  I('premix', 'MP29', 'Premiscela vitaminico-minerale', 'Premiscela di additivi', 'premix', 95.0, N(0, 0, 0, 60.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12.0, 2.0, 4.0, 1.0), 2400, 2000, { origin: 'UE', maxKg: 10, stock: 6, leadDays: 10, safetyDays: 21, supplier: 'Additivi (demo)' }),
+  I('premix', 'MP29', 'Premiscela vitaminico-minerale', 'Premiscela di additivi', 'premix', 95.0, N(0, 0, 0, 60.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12.0, 2.0, 4.0, 1.0), 2400, 2000, { origin: 'UE', maxKg: 10, stock: 6, leadDays: 10, safetyDays: 21, supplier: 'Additivi (demo)', additives: DEMO_ADDITIVES }),
 ].map(i => ({ ...i, short: SHORT[i.id] || i.name, contam: { AFB1: AFB1[i.id] ?? 0 } }));
 
 const C = (nut, min, max, basis) => ({ nut, min, max, basis: basis || 'tq' });

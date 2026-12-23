@@ -18,11 +18,19 @@ const FONTS = [['FeedOS Sans', 'sans-400', 400, 'normal'], ['FeedOS Sans', 'sans
 const fontCss = FONTS.map(([fam, f, w, st]) => `@font-face{font-family:'${fam}';src:url(data:font/woff;base64,${fs.readFileSync(path.join(ROOT, 'fonts', f + '.woff')).toString('base64')}) format('woff');font-weight:${w};font-style:${st};font-display:swap}`).join('\n');
 const css = fs.readFileSync(path.join(ROOT, 'src/styles/app.css'), 'utf8');
 
+// il profilo della tesi è riservato e non sta nel repository: senza quel file si crea solo la versione pubblica
+const THESIS_FILE = path.join(ROOT, 'src/data/thesis.js');
+const hasThesis = fs.existsSync(THESIS_FILE);
+const noThesis = { name: 'senza-tesi', setup(b) {
+  b.onResolve({ filter: /data\/thesis\.js$/ }, () => ({ path: 'thesis', namespace: 'vuoto' }));
+  b.onLoad({ filter: /.*/, namespace: 'vuoto' }, () => ({ contents: 'export const THESIS = null;' }));
+} };
+
 async function bundle(full) {
   const r = await esbuild.build({
     entryPoints: [path.join(ROOT, 'src/main.jsx')], bundle: true, minify: true, format: 'iife', write: false, jsx: 'automatic', target: ['es2020'],
     define: { 'process.env.NODE_ENV': '"production"', __FULL__: String(full) }, nodePaths: [path.join(ROOT, 'node_modules'), '/home/claude/.npm-global/lib/node_modules'], legalComments: 'none', metafile: true,
-    logLevel: 'error',
+    logLevel: 'error', plugins: hasThesis ? [] : [noThesis],
   });
   return { js: r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), meta: r.metafile };
 }
@@ -31,14 +39,14 @@ const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-
 const noscript = `<noscript><div style="max-width:640px;margin:40px auto;font:15px/1.5 Arial,sans-serif;padding:20px">FeedOS 16 ha bisogno di JavaScript. Apri il file con Chrome, Edge, Safari o Firefox.</div></noscript>`;
 
 const t0 = Date.now();
-const full = await bundle(true);
+const full = hasThesis ? await bundle(true) : null;
 const pub = await bundle(false);
 const page = js => `<!doctype html><html lang="it"><head>${head}<style>${fontCss}\n${css}</style></head><body><div id="root"></div>${noscript}<script>${js}</script></body></html>`;
-fs.writeFileSync(dist('FeedOS-16.html'), page(full.js));
+if (full) fs.writeFileSync(dist('FeedOS-16.html'), page(full.js));
 fs.writeFileSync(dist('FeedOS-16-demo.html'), page(pub.js));
 fs.writeFileSync(dist('artifact/feedos-16.html'), `<title>FeedOS 16</title><style>${fontCss}\n${css}</style><div id="root"></div><script>${pub.js}</script>`);
 const kb = f => (fs.statSync(dist(f)).size / 1024).toFixed(0) + ' KB';
-console.log(`build in ${Date.now() - t0} ms · completa ${kb('FeedOS-16.html')} · pubblica ${kb('FeedOS-16-demo.html')} · artifact ${kb('artifact/feedos-16.html')}`);
-if (process.argv.includes('--meta')) console.log(await esbuild.analyzeMetafile(full.meta, { verbose: false }));
+console.log(`build in ${Date.now() - t0} ms · completa ${full ? kb('FeedOS-16.html') : 'non creata (manca il profilo riservato)'} · pubblica ${kb('FeedOS-16-demo.html')} · artifact ${kb('artifact/feedos-16.html')}`);
+if (process.argv.includes('--meta')) console.log(await esbuild.analyzeMetafile((full || pub).meta, { verbose: false }));
 const leak = ['Galtieri', 'Modugno', '89.450', '58.759.661'].filter(w => pub.js.includes(w));
 if (leak.length) { console.error('ATTENZIONE: la versione pubblica contiene', leak); process.exitCode = 1; }
