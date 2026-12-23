@@ -134,7 +134,7 @@ function Editor({ d, id }) {
   const P = { ingredients: d.ingredients, spec, lines: draft, options: { contaminant: cont, maxChange: opts.maxChange === '' ? null : +opts.maxChange, carbonPrice: (+opts.carbon || 0) / 1000, locked, stockTonnes: opts.useStock ? Math.max(1, vol / 52 * 4) : null } };
   const run = () => {
     const r = optimize(P);
-    if (r.status !== 'optimal') { setRes({ status: r.status, diag: diagnose(P) }); return; }
+    if (r.status !== 'optimal') { setRes({ status: r.status, reason: r.reason, message: r.message, diag: r.reason === 'limits' ? { tips: [], extremes: {} } : diagnose(P) }); return; }
     setRes(r); setView('composizione');
   };
   const apply = () => { setDraft(roundLines(res.lines.map(l => ({ ...l, locked: !!locked[l.ing] })))); setRes(null); toast('Proposta applicata alla bozza: verifica, poi salva o approva'); };
@@ -164,7 +164,7 @@ function Editor({ d, id }) {
       <div className="kpis" id="fx-kpi">
         <Kpi label="Costo materie prime (bozza)" value={nf(cost, 2)} unit="€/t" foot={dirty ? `in uso ${nf(costApproved, 2)} €/t` : 'uguale alla versione in uso'} delta={dirty && costApproved ? (cost / costApproved - 1) * 100 : null} deltaGood={cost <= costApproved} />
         <Kpi label="Specifica" value={chk.ok ? 'Rispettata' : `${chk.items.filter(x => x.status !== 'ok').length} fuori`} foot={`${chk.items.length} vincoli controllati`} />
-        <Kpi label="Aflatossina B1 stimata" value={nf(afb.value, 1)} unit="µg/kg" foot={`limite ${afb.limit} µg/kg (${SPECIES[f.species]?.name.toLowerCase()})`} />
+        <Kpi label="Aflatossina B1 stimata" value={nf(afb.value, 1)} unit="µg/kg" foot={`limite ${afb.limit} µg/kg (${SPECIES[f.species]?.name.toLowerCase()})${afb.complete ? '' : ' · analisi mancanti contate al massimo ammesso (20)'}`} />
         <Kpi label="CO₂e materie prime" value={nf(formulaCO2(draft, I.ing))} unit="kg/t" foot={`co-prodotti ${nf(coProductShare(draft, I.ing) * 100)}% in peso`} />
       </div>
       <Tabs items={[{ id: 'composizione', label: 'Composizione e ottimizzazione' }, { id: 'sensibilita', label: 'Prezzi ombra e convenienza' }, { id: 'co2', label: 'Costo e CO₂' }, { id: 'cartellino', label: 'Cartellino' }, { id: 'storia', label: 'Versioni', n: f.history?.length }]} value={view} onChange={setView} />
@@ -294,7 +294,7 @@ function Infeasible({ res, spec }) {
   const { diag } = res;
   return (
     <div className="stack" style={{ marginTop: 16 }}>
-      <div className="note crit"><b>Nessuna composizione rispetta insieme tutti i vincoli.</b> {res.status === 'infeasible' ? 'Le materie prime ammesse, i loro limiti e la specifica sono incompatibili.' : res.message}</div>
+      <div className="note crit"><b>Nessuna composizione rispetta insieme tutti i vincoli.</b> {res.status === 'infeasible' && res.reason !== 'limits' ? 'Le materie prime ammesse, i loro limiti e la specifica sono incompatibili.' : res.message}</div>
       {diag?.tips?.length > 0 && <div><div className="eyebrow" style={{ marginBottom: 8 }}>Vincoli che bloccano la soluzione</div>
         <ul className="steplist">{diag.tips.map((t, i) => { const n = NUT[t.nut]; const ex = diag.extremes[t.nut]; return <li key={i}><span>Senza il vincolo su <b>{n?.name}</b> la soluzione esiste ({nf(t.cost, 2)} €/t, {n?.short} {nf(t.reachable, n?.dec)}{n?.unit === '%' ? '%' : ' ' + n?.unit}). Con queste materie prime {n?.short} può andare da {nf(ex?.min, n?.dec)} a {nf(ex?.max, n?.dec)}.</span></li>; })}</ul></div>}
       <p className="small muted">Suggerimenti: allarga un limite, aggiungi una materia prima con il nutriente mancante o sblocca le quantità fisse.</p>
@@ -391,7 +391,7 @@ function Cartellino({ d, f, draft, I, spec, prods }) {
   const lot = d.lots.filter(l => l.productId === product?.id).sort((a, b) => a.date < b.date ? 1 : -1)[0];
   const L = labelFor({ product, formula: { ...f, lines: draft }, spec, ingById: I.ing, company: d.settings.company, lot });
   const text = [L.title, L.name, '', 'Composizione: ' + L.composition.map(c => c.name).join(', ') + '.', '', 'Componenti analitici: ' + L.analytical.map(a => `${a.name} ${nf(a.value, a.name.match(/Calcio|Fosforo|Sodio|Lisina|Metionina|Magnesio/) ? 2 : 1)}%`).join('; ') + '.',
-    L.additives.length ? 'Additivi (per kg): ' + L.additives.map(a => `${a.name} ${nf(a.value, a.value < 1 ? 2 : a.value < 10 ? 1 : 0)} ${a.unit.replace('/kg', '')}`).join('; ') + '.' : '', '', 'Istruzioni: ' + L.use, `Lotto: ${L.lot} · Peso netto: ${L.netWeight}${L.bestBefore ? ' · Da consumarsi preferibilmente entro: ' + dateIt(L.bestBefore) : ''}`, `Stabilimento ${L.approval} · ${L.responsible}`].filter(x => x !== undefined).join('\n');
+    L.additives.length ? 'Additivi (per kg): ' + L.additives.map(a => `${a.name} ${nf(a.value, a.value < 1 ? 2 : a.value < 10 ? 1 : 0)} ${a.unit.replace('/kg', '')}`).join('; ') + '.' : L.additivesMissing ? 'Additivi (per kg): da completare con la scheda della premiscela' : '', '', 'Istruzioni: ' + L.use, `Lotto: ${L.lot} · Peso netto: ${L.netWeight}${L.bestBefore ? ' · Da consumarsi preferibilmente entro: ' + dateIt(L.bestBefore) : ''}`, `Stabilimento ${L.approval} · ${L.responsible}`].filter(x => x !== undefined).join('\n');
   return (
     <div className="split">
       <div className="label-card" id="fx-label">
@@ -401,6 +401,7 @@ function Cartellino({ d, f, draft, I, spec, prods }) {
         <div>{L.composition.map(c => c.name).join(', ')}.</div>
         <div className="k">Componenti analitici</div>
         <div>{L.analytical.map((a, i) => <span key={i}>{a.name} {nf(a.value, ['Calcio', 'Fosforo', 'Sodio', 'Lisina', 'Metionina', 'Magnesio'].includes(a.name) ? 2 : 1)}%{i < L.analytical.length - 1 ? '; ' : '.'}</span>)}</div>
+        {L.additivesMissing && <><div className="k">Additivi per kg</div><div><b>Da completare con la scheda della premiscela</b></div></>}
         {L.additives.length > 0 && <><div className="k">Additivi per kg</div><div>{L.additives.map((a, i) => <span key={i}>{a.name} {nf(a.value, a.value < 1 ? 2 : a.value < 10 ? 1 : 0)} {a.unit.replace('/kg', '')}{i < L.additives.length - 1 ? '; ' : '.'}</span>)}</div></>}
         <div className="k">Istruzioni per l’uso</div><div>{L.use}</div>
         <div className="k">Lotto · peso · scadenza</div>

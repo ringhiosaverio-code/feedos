@@ -65,3 +65,13 @@ Il mangimificio dimostrativo (sempre inventato) ha ora due anni di venduto (un a
 - Motori nuovi in `src/engine/`: `actuals.js`, `pnl.js`, `pvm.js`, `budget.js`, `closing.js`, `report.js`, `credit.js`, `cash.js`, `inventory.js`, `profitability.js`, `breakeven.js`, `scenario.js`, `forecast.js`, `costing.js`, `pricing.js`, `commissions.js`, `suppliers.js`, `purchaseVariance.js`, `lines.js`, `oee.js`, `maintenance.js`, `massbalance.js`, `kpis.js`, `dataquality.js`; in `src/core/`: `period.js`, `ops.js`, `codes.js`, `fields.js`, `importers.js`.
 - 195 test del motore (`npm test`), collaudo di tutte le pagine e operazioni complete nel browser (`tests/e2e`).
 - La versione pubblica non contiene alcun dato dell'impresa studiata nella tesi.
+
+## Correzioni
+
+- **Aflatossina B1 in produzione**: il controllo usa i lotti davvero prelevati. Se il FIFO supera il limite della specie si usano prima i lotti con meno AFB1 (con nota nel lotto); se non basta, la registrazione è bloccata.
+- **Analisi mancanti**: per cereali, co-prodotti e proteici senza alcun dato di AFB1 si assume il limite di legge della materia prima (20 µg/kg), non più zero.
+- **Variazione massima e scorte** non allargano più i limiti della specifica: se sono in contraddizione l'app lo dice.
+- **Scorte** aggiornate con quattro decimali: i microingredienti restano allineati ai lotti.
+- **Importazione CSV**: «1.250» vale 1250.
+- **Cartellino**: gli additivi vengono dalla scheda della premiscela; se manca, il cartellino li segnala da completare.
+- **Build**: senza il profilo riservato della tesi si creano solo le versioni pubbliche.

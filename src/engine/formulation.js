@@ -2,7 +2,7 @@
  * Variabili: kg di ciascuna materia prima per 1.000 kg di mangime (tal quale).
  * Obiettivo: € per t = Σ prezzo(€/t)/1000 · kg  (+ eventuale prezzo del carbonio · kg CO₂e/t). */
 import { solveLP } from './lp.js';
-import { NUT, SPECIES, AFB1_LIMITS, profile } from './nutrients.js';
+import { NUT, SPECIES, AFB1_LIMITS, afb1Level, profile } from './nutrients.js';
 
 export const BATCH = 1000;
 
@@ -60,12 +60,12 @@ export function buildLP(P) {
   if (o.contaminant) {
     for (const [nut, max] of Object.entries(o.contaminant)) {
       if (max == null || (drop.cont && drop.cont.has(nut))) continue;
-      push(ings.map(i => +(i.contam?.[nut] ?? 0)), '<=', BATCH * max, { kind: 'contam', nut, side: 'max', bound: max });
+      push(ings.map(i => nut === 'AFB1' ? afb1Level(i).value : +(i.contam?.[nut] ?? 0)), '<=', BATCH * max, { kind: 'contam', nut, side: 'max', bound: max });
     }
   }
   // limiti per ingrediente
   const cur = Object.fromEntries((P.lines || []).map(l => [l.ing, +l.kg || 0]));
-  const lb = [], ub = [];
+  const lb = [], ub = [], conflicts = [];
   for (const i of ings) {
     const lim = P.spec?.ingLimits?.[i.id] || {};
     let lo = lim.min != null && lim.min !== '' ? +lim.min : 0;
@@ -77,15 +77,20 @@ export function buildLP(P) {
       hi = Math.min(hi, +o.maxChange); // un nuovo ingrediente può entrare al massimo per la variazione ammessa
     }
     if (o.stockTonnes && i.stock != null && i.stock !== '') hi = Math.min(hi, BATCH * (+i.stock) / +o.stockTonnes);
-    lb.push(Math.max(0, lo)); ub.push(Math.max(Math.max(0, lo), hi));
+    // i limiti della specifica non si allargano mai: se variazione massima o scorte li contraddicono il problema è inammissibile
+    lo = Math.max(0, lo);
+    if (hi < lo - 1e-9) conflicts.push({ id: i.id, name: i.name, min: lo, max: hi });
+    lb.push(lo); ub.push(Math.abs(hi - lo) < 1e-9 ? lo : hi);
   }
-  return { lp: { c, A, b, types, lb, ub }, ings, meta };
+  return { lp: { c, A, b, types, lb, ub }, ings, meta, conflicts };
 }
 
 /** Ottimizza e restituisce formula, profilo, vincoli attivi e prezzi ombra. */
 export function optimize(P) {
-  const { lp, ings, meta } = buildLP(P);
+  const { lp, ings, meta, conflicts } = buildLP(P);
   if (ings.length < 1) return { status: 'error', message: 'Nessuna materia prima ammessa.' };
+  if (conflicts.length) return { status: 'infeasible', reason: 'limits', conflicts, ings, meta,
+    message: 'Limiti della specifica, variazione massima e scorte sono in contraddizione per: ' + conflicts.map(k => k.name).join(', ') + '.' };
   const r = solveLP(lp);
   if (r.status !== 'optimal') return { status: r.status, message: r.message, ings, meta };
   const byId = Object.fromEntries(ings.map(i => [i.id, i]));
@@ -125,7 +130,8 @@ export function optimize(P) {
   });
   const co2 = lines.reduce((s, l) => s + (+byId[l.ing].ef || 0) * l.kg / 1000, 0); // kg CO₂e/t
   const coShare = lines.reduce((s, l) => s + (byId[l.ing].coProduct ? l.kg : 0), 0) / BATCH;
-  return { status: 'optimal', lines, cost, profile: prof, constraints, ingredients, co2, coShare, objective: r.objective, iterations: r.iterations };
+  const afb1Assumed = P.options?.contaminant?.AFB1 == null ? [] : lines.filter(l => afb1Level(byId[l.ing]).basis === 'ignoto').map(l => l.ing);
+  return { status: 'optimal', afb1Assumed, lines, cost, profile: prof, constraints, ingredients, co2, coShare, objective: r.objective, iterations: r.iterations };
 }
 
 function ssWeight(x, ings) { return x.reduce((s, v, j) => s + v * (+ings[j].dm || 0) / 100, 0); }
@@ -257,9 +263,9 @@ export function afb1Check(lines, ingById, species) {
   for (const l of lines) {
     const i = ingById[l.ing];
     if (!i) continue;
-    const v = i.contam?.AFB1;
-    if (v == null) { if (i.category === 'cereale' || i.category === 'coprodotto' || i.category === 'proteico') known = false; continue; }
-    s += +v * (+l.kg) / 1000;
+    const v = afb1Level(i);
+    if (v.basis === 'ignoto') known = false;
+    s += v.value * (+l.kg) / 1000;
   }
   const cat = SPECIES[species]?.afb1 || 'altri';
   const limit = AFB1_LIMITS[cat];

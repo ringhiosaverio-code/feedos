@@ -71,7 +71,7 @@ export function parseCSV(text) {
   return { header, rows: clean.slice(1).map(r => Object.fromEntries(header.map((h, k) => [h, (r[k] ?? '').trim()]))) };
 }
 
-/** Numero da testo italiano o internazionale: «1.234,5» · «1234.5» · «12,3 %». */
+/** Numero da testo italiano o internazionale: «1.234,5» · «1.250» · «1234.5» · «12,3 %». */
 export function num(s) {
   if (s == null) return null;
   if (typeof s === 'number') return Number.isFinite(s) ? s : null;
@@ -79,6 +79,7 @@ export function num(s) {
   if (!x) return null;
   if (x.includes(',') && x.includes('.')) x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
   else if (x.includes(',')) x = x.replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ''); // «1.250» in un file italiano sono milleduecentocinquanta
   const v = Number(x);
   return Number.isFinite(v) ? v : null;
 }

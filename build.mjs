@@ -54,10 +54,11 @@ const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-
 const noscript = `<noscript><div style="max-width:640px;margin:40px auto;font:15px/1.5 Arial,sans-serif;padding:20px">FeedOS 18 ha bisogno di JavaScript. Apri il file con Chrome, Edge, Safari o Firefox.</div></noscript>`;
 
 const t0 = Date.now();
-const full = await bundle(true);
+// il profilo della tesi è riservato e non sta nel repository: senza quel file si creano solo le versioni pubbliche
+const full = fs.existsSync(path.join(ROOT, 'src/data/thesis.js')) ? await bundle(true) : null;
 const pub = await bundle(false);
 const page = js => `<!doctype html><html lang="it"><head>${head}<style>${fontCss}\n${css}</style></head><body><div id="root"></div>${noscript}<script>${js}</script></body></html>`;
-fs.writeFileSync(dist('FeedOS-16.html'), page(full.js));
+if (full) fs.writeFileSync(dist('FeedOS-16.html'), page(full.js));
 fs.writeFileSync(dist('FeedOS-16-demo.html'), page(pub.js));
 fs.writeFileSync(dist('artifact/feedos-16.html'), `<title>FeedOS 18</title><style>${fontCss}\n${css}</style><div id="root"></div><script>${pub.js}</script>`);
 // DifesaOS (edizione agrofarmaci): solo la versione pubblica con l'azienda dimostrativa inventata
@@ -68,8 +69,8 @@ const agroHead = head.replace('<title>FeedOS 18</title>', `<title>${AGRO_TITLE}<
 fs.writeFileSync(dist('DifesaOS-demo.html'), `<!doctype html><html lang="it"><head>${agroHead}<style>${fontCss}\n${css}</style></head><body><div id="root"></div>${noscript.replace('FeedOS 16', 'DifesaOS')}<script>${agro.js}</script></body></html>`);
 fs.writeFileSync(dist('artifact/difesaos.html'), `<title>${AGRO_TITLE}</title><style>${fontCss}\n${css}</style><div id="root"></div><script>${agro.js}</script>`);
 const kb = f => (fs.statSync(dist(f)).size / 1024).toFixed(0) + ' KB';
-console.log(`build in ${Date.now() - t0} ms · completa ${kb('FeedOS-16.html')} · pubblica ${kb('FeedOS-16-demo.html')} · artifact ${kb('artifact/feedos-16.html')} · DifesaOS ${kb('DifesaOS-demo.html')}`);
-if (process.argv.includes('--meta')) console.log(await esbuild.analyzeMetafile(full.meta, { verbose: false }));
+console.log(`build in ${Date.now() - t0} ms · completa ${full ? kb('FeedOS-16.html') : 'non creata (manca il profilo riservato)'} · pubblica ${kb('FeedOS-16-demo.html')} · artifact ${kb('artifact/feedos-16.html')} · DifesaOS ${kb('DifesaOS-demo.html')}`);
+if (process.argv.includes('--meta')) console.log(await esbuild.analyzeMetafile((full || pub).meta, { verbose: false }));
 const LEAK = ['Galtieri', 'Modugno', 'AVIGAL', 'Avigal', '89.450', '58.759.661'];
 const leak = LEAK.filter(w => pub.js.includes(w));
 if (leak.length) { console.error('ATTENZIONE: la versione pubblica contiene', leak); process.exitCode = 1; }

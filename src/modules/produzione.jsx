@@ -235,6 +235,7 @@ function NuovaProduzione({ d }) {
     if (r.shortages.length) { setErr({ text: 'Mancano materie prime tracciate: registra prima l’arrivo o accetta i lotti in attesa.', list: r.shortages }); return; }
     store.batch(r.ops, `Produzione registrata: ${nf(f.tonnes, 1)} t di ${prod.name} (lotto ${r.lot.code})`);
     toast(`Lotto ${r.lot.code} creato: ${r.lot.comp.length} lotti di materia prima scaricati`, 'ok', { label: 'Apri lotto', fn: () => openDrawer('lot', r.lot.id) });
+    if (r.afb1.reordered) toast(`Usati i lotti con meno aflatossina B1 al posto del FIFO: stima ${nf(r.afb1.value, 1)} µg/kg (limite ${r.afb1.limit})`);
     go('produzione', 'registro');
   };
   return (

@@ -4,3 +4,6 @@ shots/
 tests/e2e/fixtures/backup.json
 __pycache__/
 .claude/worktrees/
+# dati riservati della tesi: mai nel repository
+thesis.js
+*RISERVATA*

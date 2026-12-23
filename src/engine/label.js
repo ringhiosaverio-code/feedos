@@ -2,11 +2,6 @@
  * per i mangimi composti destinati ad animali da produzione alimentare). Da verificare con l'ufficio tecnico. */
 import { profile, SPECIES } from './nutrients.js';
 
-const ADDITIVES_PER_KG_PREMIX = [ // tenori dimostrativi della premiscela (per kg di premiscela)
-  ['Vitamina A (3a672a)', 2000000, 'UI'], ['Vitamina D3 (3a671)', 400000, 'UI'], ['Vitamina E (3a700)', 6000, 'mg'],
-  ['Rame (3b405, solfato rameico pentaidrato)', 3000, 'mg'], ['Zinco (3b605, solfato di zinco monoidrato)', 16000, 'mg'],
-  ['Manganese (3b502, ossido manganoso)', 10000, 'mg'], ['Iodio (3b202, iodato di calcio anidro)', 200, 'mg'], ['Selenio (3b801, selenito di sodio)', 60, 'mg'],
-];
 
 export function labelFor({ product, formula, spec, ingById, company, lot, today }) {
   const sp = SPECIES[spec?.species || formula?.species] || { name: 'animali', labelGroup: 'altre' };
@@ -14,7 +9,6 @@ export function labelFor({ product, formula, spec, ingById, company, lot, today 
   const prof = profile(formula.lines, ingById);
   const lines = [...formula.lines].sort((a, b) => b.kg - a.kg);
   const composition = lines.filter(l => ingById[l.ing]?.category !== 'premix').map(l => ({ name: ingById[l.ing]?.label || ingById[l.ing]?.name, pct: l.kg / 10 }));
-  const premixKg = lines.filter(l => ingById[l.ing]?.category === 'premix').reduce((s, l) => s + l.kg, 0);
   const g = sp.labelGroup;
   const r = (v, d) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
   const an = [
@@ -29,11 +23,19 @@ export function labelFor({ product, formula, spec, ingById, company, lot, today 
   if (g === 'ruminanti' && !complete && (prof.MG ?? 0) >= 0.5) an.push(['Magnesio', r(prof.MG, 2), '%']);
   const moisture = prof.SS != null ? 100 - prof.SS : null;
   if (moisture != null && moisture > 14) an.push(['Umidità', r(moisture, 1), '%']);
-  const additives = premixKg > 0 ? ADDITIVES_PER_KG_PREMIX.map(([n, v, u]) => { const x = v * premixKg / 1000; return { name: n, value: x >= 100 ? Math.round(x) : Math.round(x * 100) / 100, unit: `${u}/kg` }; }) : [];
+  // tenori per kg di premiscela, dalla scheda registrata sulla materia prima: [nome, valore, unità]. Nessun valore predefinito.
+  const add = new Map(); let additivesMissing = false;
+  for (const l of lines) {
+    const ing = ingById[l.ing];
+    if (ing?.category !== 'premix' || !(l.kg > 0)) continue;
+    if (!ing.additives?.length) { additivesMissing = true; continue; }
+    for (const [n, v, u] of ing.additives) { const k = n + '|' + u; add.set(k, { name: n, unit: `${u}/kg`, value: (add.get(k)?.value || 0) + v * l.kg / 1000 }); }
+  }
+  const additives = [...add.values()].map(x => ({ ...x, value: x.value >= 100 ? Math.round(x.value) : Math.round(x.value * 100) / 100 }));
   return {
     title: `${kind} per ${sp.name.toLowerCase()}`,
     name: product?.name || formula.name,
-    composition, analytical: an.map(([name, value, unit]) => ({ name, value, unit })), additives,
+    composition, analytical: an.map(([name, value, unit]) => ({ name, value, unit })), additives, additivesMissing,
     use: complete ? 'Somministrare a volontà o secondo il piano alimentare.' : `Somministrare in integrazione alla razione di base secondo le indicazioni del tecnico.`,
     lot: lot?.code || 'Vedi confezione', netWeight: product?.packaging === 'Sacchi 25 kg' ? '25 kg' : 'Vedi documento di trasporto',
     bestBefore: lot ? addMonths(lot.date, product?.packaging === 'Sfuso' ? 3 : 6) : null,

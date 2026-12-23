@@ -179,7 +179,7 @@ export function adjustStockOps(d, { ingId, physicalT, date, reason = 'inventario
   }
   const ing = (d.ingredients || []).find(i => i.id === ingId);
   ops.push({ kind: 'addMany', coll: 'adjustments', objs: adds });
-  if (ing) ops.push({ kind: 'update', coll: 'ingredients', id: ingId, patch: { stock: Math.max(0, Math.round(((+ing.stock || 0) + diff) * 10) / 10) } });
+  if (ing) ops.push({ kind: 'update', coll: 'ingredients', id: ingId, patch: { stock: Math.max(0, Math.round(((+ing.stock || 0) + diff) * 10000) / 10000) } });
   markCount();
   return ops;
 }
